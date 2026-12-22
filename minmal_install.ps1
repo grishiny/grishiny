@@ -1,7 +1,7 @@
-# Устанавливаем winget
+п»ї# РЈСЃС‚Р°РЅР°РІР»РёРІР°РµРј winget
 powershell -c "irm https://github.com/asheroto/winget-install/releases/latest/download/winget-install.ps1 | iex"
 
-# Ставим Mozilla Firefox с uBlock
+# РЎС‚Р°РІРёРј Mozilla Firefox СЃ uBlock
 winget install -e --id Mozilla.Firefox.ESR
 
 $policiesPath = "HKLM:\SOFTWARE\Policies\Mozilla\Firefox\Extensions"
@@ -15,9 +15,9 @@ if (-not (Test-Path $policiesPath)) {
     New-Item -Path $policiesPath -Force | Out-Null
 }
 Set-ItemProperty -Path $policiesPath -Name "uBlock0@raymondhill.net" -Value ($jsonFile | ConvertTo-Json -Compress) -Force
-Write-Host "Предустановка uBlock Origin настроена. Расширение предложит установку при запуске Firefox." -ForegroundColor Cyan
+Write-Host "РџСЂРµРґСѓСЃС‚Р°РЅРѕРІРєР° uBlock Origin РЅР°СЃС‚СЂРѕРµРЅР°. Р Р°СЃС€РёСЂРµРЅРёРµ РїСЂРµРґР»РѕР¶РёС‚ СѓСЃС‚Р°РЅРѕРІРєСѓ РїСЂРё Р·Р°РїСѓСЃРєРµ Firefox." -ForegroundColor Cyan
 
-# Устанавливаем приложения
+# РЈСЃС‚Р°РЅР°РІР»РёРІР°РµРј РїСЂРёР»РѕР¶РµРЅРёСЏ
 winget install -e --id FarManager.FarManager
 winget install -e --id 7zip.7zip
 winget install -e --id CodecGuide.K-LiteCodecPack.Full

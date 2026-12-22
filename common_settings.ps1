@@ -1,49 +1,49 @@
-# Устанавливаем список языков (Русский — первый/основной, Английский — второй)
+п»ї# РЈСЃС‚Р°РЅР°РІР»РёРІР°РµРј СЃРїРёСЃРѕРє СЏР·С‹РєРѕРІ (Р СѓСЃСЃРєРёР№ вЂ” РїРµСЂРІС‹Р№/РѕСЃРЅРѕРІРЅРѕР№, РђРЅРіР»РёР№СЃРєРёР№ вЂ” РІС‚РѕСЂРѕР№)
 Set-WinUserLanguageList -LanguageList "ru-RU", "en-US" -Force
 
-# Устанавливаем Английский (США) как язык ввода по умолчанию (override)
+# РЈСЃС‚Р°РЅР°РІР»РёРІР°РµРј РђРЅРіР»РёР№СЃРєРёР№ (РЎРЁРђ) РєР°Рє СЏР·С‹Рє РІРІРѕРґР° РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ (override)
 Set-WinDefaultInputMethodOverride -InputTip "0409:00000409"
 
-# Активируем "Позволить выбирать метод ввода для каждого окна приложения"
+# РђРєС‚РёРІРёСЂСѓРµРј "РџРѕР·РІРѕР»РёС‚СЊ РІС‹Р±РёСЂР°С‚СЊ РјРµС‚РѕРґ РІРІРѕРґР° РґР»СЏ РєР°Р¶РґРѕРіРѕ РѕРєРЅР° РїСЂРёР»РѕР¶РµРЅРёСЏ"
 Set-WinLanguageBarOption -UseLegacySwitchMode
 
-# Меняем сочетание клавиш на Ctrl + Shift (код "2")
+# РњРµРЅСЏРµРј СЃРѕС‡РµС‚Р°РЅРёРµ РєР»Р°РІРёС€ РЅР° Ctrl + Shift (РєРѕРґ "2")
 if (!(Test-Path "HKCU:\Keyboard Layout\Toggle")) { New-Item -Path "HKCU:\Keyboard Layout\Toggle" -Force }
 Set-ItemProperty -Path "HKCU:\Keyboard Layout\Toggle" -Name "Language Hotkey" -Value "2"
 Set-ItemProperty -Path "HKCU:\Keyboard Layout\Toggle" -Name "Layout Hotkey" -Value "2"
 
-# Отключаем ускорение мыши
+# РћС‚РєР»СЋС‡Р°РµРј СѓСЃРєРѕСЂРµРЅРёРµ РјС‹С€Рё
 Set-ItemProperty -Path "HKCU:\Control Panel\Mouse" -Name "MouseSpeed" -Value "0"
 Set-ItemProperty -Path "HKCU:\Control Panel\Mouse" -Name "MouseThreshold1" -Value "0"
 Set-ItemProperty -Path "HKCU:\Control Panel\Mouse" -Name "MouseThreshold2" -Value "0"
 
 
-# Применяем настройки для экрана входа и новых пользователей
-# Создаем временный файл ответов для системной утилиты
-# Запускаем копирование настроек (требуются права администратора)
-# Удаляем временный файл
+# РџСЂРёРјРµРЅСЏРµРј РЅР°СЃС‚СЂРѕР№РєРё РґР»СЏ СЌРєСЂР°РЅР° РІС…РѕРґР° Рё РЅРѕРІС‹С… РїРѕР»СЊР·РѕРІР°С‚РµР»РµР№
+# РЎРѕР·РґР°РµРј РІСЂРµРјРµРЅРЅС‹Р№ С„Р°Р№Р» РѕС‚РІРµС‚РѕРІ РґР»СЏ СЃРёСЃС‚РµРјРЅРѕР№ СѓС‚РёР»РёС‚С‹
+# Р—Р°РїСѓСЃРєР°РµРј РєРѕРїРёСЂРѕРІР°РЅРёРµ РЅР°СЃС‚СЂРѕРµРє (С‚СЂРµР±СѓСЋС‚СЃСЏ РїСЂР°РІР° Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂР°)
+# РЈРґР°Р»СЏРµРј РІСЂРµРјРµРЅРЅС‹Р№ С„Р°Р№Р»
 $XmlPath = "$env:TEMP\LanguageSettings.xml"
 $XmlContent = '<gs:GlobalizationServices xmlns:gs="urn:longhornGlobals"><gs:UserList><gs:User UserID="Current" CopySettingsToSystem="true" CopySettingsToDefaultUser="true" /></gs:UserList></gs:GlobalizationServices>'
 [System.IO.File]::WriteAllText($XmlPath, $XmlContent)
 Start-Process -FilePath "control.exe" -ArgumentList "intl.cpl,,/f:`"$XmlPath`"" -Wait
 Remove-Item $XmlPath
 
-# Убираем Пуск влево
+# РЈР±РёСЂР°РµРј РџСѓСЃРє РІР»РµРІРѕ
 Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" -Name "TaskbarAl" -Value 0
 
-# Убираем строку поиска с панели задач
+# РЈР±РёСЂР°РµРј СЃС‚СЂРѕРєСѓ РїРѕРёСЃРєР° СЃ РїР°РЅРµР»Рё Р·Р°РґР°С‡
 Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Search" -Name "SearchboxTaskbarMode" -Value 0
 
-#Сносим Onedrive
+#РЎРЅРѕСЃРёРј Onedrive
 taskkill /f /im OneDrive.exe
 winget uninstall Microsoft.OneDrive
 rd /s /q "%UserProfile%\OneDrive"
 rd /s /q "%LocalAppData%\Microsoft\OneDrive"
 rd /s /q "%ProgramData%\Microsoft OneDrive"
 
-#Сносим виджеты
+#РЎРЅРѕСЃРёРј РІРёРґР¶РµС‚С‹
 winget uninstall "Windows Web Experience Pack"
 
-# Ставим старый добрый cmd
+# РЎС‚Р°РІРёРј СЃС‚Р°СЂС‹Р№ РґРѕР±СЂС‹Р№ cmd
 reg add "HKCU\Console\%%Startup" /v "DelegationTerminal" /t REG_SZ /d "{B23D10C0-7EB8-410E-9914-24E608F90FFC}" /f
 reg add "HKCU\Console\%%Startup" /v "DelegationConsole" /t REG_SZ /d "{B23D10C0-7EB8-410E-9914-24E608F90FFC}" /f

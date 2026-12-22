@@ -1,7 +1,7 @@
-# Устанавливаем winget
+п»ї# РЈСЃС‚Р°РЅР°РІР»РёРІР°РµРј winget
 powershell -c "irm https://github.com/asheroto/winget-install/releases/latest/download/winget-install.ps1 | iex"
 
-# Устанавливаем приложения
+# РЈСЃС‚Р°РЅР°РІР»РёРІР°РµРј РїСЂРёР»РѕР¶РµРЅРёСЏ
 winget install -e --id Notepad++.Notepad++
 winget install -e --id Git.Git
 winget install -e --id Apache.OpenOffice
