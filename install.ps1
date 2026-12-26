@@ -64,42 +64,111 @@ reg add "HKCU\Console\%%Startup" /v "DelegationConsole" /t REG_SZ /d "{B23D10C0-
 powershell -c "irm https://github.com/asheroto/winget-install/releases/latest/download/winget-install.ps1 | iex"
 
 # ============================================================
-# РАЗДЕЛ 3. УСТАНОВКА ПРИЛОЖЕНИЙ (minimal + lite + full)
+# РАЗДЕЛ 3. УСТАНОВКА ПРИЛОЖЕНИЙ (выбор пакетов в окне, как в sample.ps1)
 # ============================================================
 
-# Ставим Mozilla Firefox с uBlock
-winget install -e --id Mozilla.Firefox.ESR
+# Подключаем графическую библиотеку (работает с PS 2.0 по PS 7)
+[void][System.Reflection.Assembly]::LoadWithPartialName("System.Windows.Forms")
+[void][System.Reflection.Assembly]::LoadWithPartialName("System.Drawing")
 
-$policiesPath = "HKLM:\SOFTWARE\Policies\Mozilla\Firefox\Extensions"
-$jsonFile = @{
-    "uBlock0@raymondhill.net" = @{
-        "installation_mode" = "normal_installed"
-        "install_url" = "https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi"
+# Список пакетов (все включены по умолчанию, как раньше — устанавливалось всё)
+$packages = @(
+    @{ Name = "Mozilla Firefox ESR (+ uBlock)";   ID = "Mozilla.Firefox.ESR";             Checked = $true },
+    @{ Name = "Far Manager";                      ID = "FarManager.FarManager";           Checked = $true },
+    @{ Name = "7-Zip";                            ID = "7zip.7zip";                       Checked = $true },
+    @{ Name = "K-Lite Codec Pack (Full)";         ID = "CodecGuide.K-LiteCodecPack.Full"; Checked = $true },
+    @{ Name = "MPC-HC";                           ID = "clsid2.mpc-hc";                   Checked = $true },
+    @{ Name = "Telegram Desktop";                 ID = "Telegram.TelegramDesktop";        Checked = $true },
+    @{ Name = "NekoRay";                          ID = "MatsuriDayo.NekoRay";             Checked = $true },
+    @{ Name = "Notepad++";                        ID = "Notepad++.Notepad++";             Checked = $true },
+    @{ Name = "Git";                              ID = "Git.Git";                         Checked = $true },
+    @{ Name = "OpenOffice";                       ID = "Apache.OpenOffice";               Checked = $true },
+    @{ Name = "NVIDIA app";                       ID = "Nvidia.app";                      Checked = $true },
+    @{ Name = "Steam";                            ID = "Valve.Steam";                     Checked = $true },
+    @{ Name = "vcredistRepo";                     ID = "Abbodi1406.vcredistRepo";         Checked = $true },
+    @{ Name = "Dropbox";                          ID = "Dropbox.Dropbox";                 Checked = $true },
+    @{ Name = "Boxcryptor";                       ID = "Boxcryptor.Boxcryptor";           Checked = $true },
+    @{ Name = "Discord";                          ID = "Discord.Discord";                 Checked = $true }
+)
+
+# Создаём окно
+$form = New-Object System.Windows.Forms.Form
+$form.Text = "Выбор программ для установки"
+$form.StartPosition = "CenterScreen"
+$form.FormBorderStyle = "FixedDialog"
+$form.MaximizeBox = $false
+
+# Список с чекбоксами (высота окна зависит от количества пакетов)
+$checkedList = New-Object System.Windows.Forms.CheckedListBox
+$checkedList.Location = New-Object System.Drawing.Point(15, 15)
+$itemHeight = 22 # стандартная высота элемента CheckedListBox
+$listHeight = $packages.Count * $itemHeight + 2
+$checkedList.Size = New-Object System.Drawing.Size(330, $listHeight)
+$checkedList.CheckOnClick = $true # Галочка ставится с первого клика
+
+foreach ($pkg in $packages) {
+    $index = $checkedList.Items.Add($pkg.Name)
+    $checkedList.SetItemChecked($index, $pkg.Checked)
+}
+$form.Controls.Add($checkedList)
+
+# Кнопка "Установить" (перенесена ниже списка)
+$btnOk = New-Object System.Windows.Forms.Button
+$btnOk.Location = New-Object System.Drawing.Point(130, ($listHeight + 25))
+$btnOk.Size = New-Object System.Drawing.Size(85, 30)
+$btnOk.Text = "Установить"
+$btnOk.DialogResult = [System.Windows.Forms.DialogResult]::OK
+$form.AcceptButton = $btnOk
+$form.Controls.Add($btnOk)
+
+# Кнопка "Отмена"
+$btnCancel = New-Object System.Windows.Forms.Button
+$btnCancel.Location = New-Object System.Drawing.Point(225, ($listHeight + 25))
+$btnCancel.Size = New-Object System.Drawing.Size(85, 30)
+$btnCancel.Text = "Отмена"
+$btnCancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+$form.CancelButton = $btnCancel
+$form.Controls.Add($btnCancel)
+
+# Высота окна подстраивается под количество пакетов:
+# 15 сверху + список + 10 зазор + кнопки 30 + 20 снизу
+$form.ClientSize = New-Object System.Drawing.Size(360, ($listHeight + 25 + 30 + 20))
+
+# Показываем окно и устанавливаем выбранные пакеты
+if ($form.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+    $selected = @()
+    foreach ($idx in $checkedList.CheckedIndices) {
+        $selected += $packages[$idx]
     }
+
+    if ($selected.Count -eq 0) {
+        Write-Host "Ничего не выбрано — установки не выполнено." -ForegroundColor Yellow
+    }
+
+    $installFirefox = $false
+    foreach ($item in $selected) {
+        Write-Host ("Установка: " + $item.Name) -ForegroundColor Green
+        winget install -e --id $item.ID
+        if ($item.ID -eq "Mozilla.Firefox.ESR") {
+            $installFirefox = $true
+        }
+    }
+
+    if ($installFirefox) {
+        # Для Firefox дополнительно прописываем политику предустановки uBlock
+        $policiesPath = "HKLM:\SOFTWARE\Policies\Mozilla\Firefox\Extensions"
+        $jsonFile = @{
+            "uBlock0@raymondhill.net" = @{
+                "installation_mode" = "normal_installed"
+                "install_url" = "https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi"
+            }
+        }
+        if (-not (Test-Path $policiesPath)) {
+            New-Item -Path $policiesPath -Force | Out-Null
+        }
+        Set-ItemProperty -Path $policiesPath -Name "uBlock0@raymondhill.net" -Value ($jsonFile | ConvertTo-Json -Compress) -Force
+        Write-Host "Предустановка uBlock Origin настроена. Расширение предложит установку при запуске Firefox." -ForegroundColor Cyan
+    }
+} else {
+    Write-Host "Установка отменена пользователем." -ForegroundColor Yellow
 }
-if (-not (Test-Path $policiesPath)) {
-    New-Item -Path $policiesPath -Force | Out-Null
-}
-Set-ItemProperty -Path $policiesPath -Name "uBlock0@raymondhill.net" -Value ($jsonFile | ConvertTo-Json -Compress) -Force
-Write-Host "Предустановка uBlock Origin настроена. Расширение предложит установку при запуске Firefox." -ForegroundColor Cyan
-
-# Остальные приложения (из minmal_install.ps1)
-winget install -e --id FarManager.FarManager
-winget install -e --id 7zip.7zip
-winget install -e --id CodecGuide.K-LiteCodecPack.Full
-winget install -e --id clsid2.mpc-hc
-winget install -e --id Telegram.TelegramDesktop
-winget install -e --id MatsuriDayo.NekoRay
-
-# Приложения (из lite_install.ps1)
-winget install -e --id Notepad++.Notepad++
-winget install -e --id Git.Git
-winget install -e --id Apache.OpenOffice
-
-# Приложения (из full_install.ps1)
-winget install -e --id Nvidia.app
-winget install -e --id Valve.Steam
-winget install -e --id Abbodi1406.vcredistRepo
-winget install -e --id Dropbox.Dropbox
-winget install -e --id Boxcryptor.Boxcryptor
-winget install -e --id Discord.Discord
